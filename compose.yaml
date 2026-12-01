@@ -1,0 +1,81 @@
+# Private self-hosted AI stack: Open WebUI (chat UI) + Ollama (local models) + SearXNG (web search)
+# Start:   cp .env.example .env && docker compose up -d
+# Mac:     run Ollama natively for Metal GPU and start only the UI + search, see README
+name: ai-stack
+
+services:
+  ollama:
+    image: ollama/ollama:${OLLAMA_TAG:-latest}
+    container_name: ollama
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    environment:
+      # Keep a model in memory for this long after the last request
+      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-30m}
+    # Not published to the host on purpose; only Open WebUI talks to it.
+    # Uncomment to use Ollama from other apps on this machine:
+    # ports:
+    #   - "127.0.0.1:11434:11434"
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:${OPEN_WEBUI_TAG:-main}
+    container_name: open-webui
+    restart: unless-stopped
+    ports:
+      # Bound to localhost only. Use the "https" profile or a VPN to reach it from elsewhere.
+      - "127.0.0.1:${WEBUI_PORT:-3000}:8080"
+    volumes:
+      - open-webui:/app/backend/data
+    environment:
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
+      - WEBUI_URL=${WEBUI_URL:-http://localhost:3000}
+      # Web search through the bundled SearXNG.
+      # These are "ConfigVar" settings: they seed the database on first start only.
+      # Later changes belong in Admin Settings (or set ENABLE_PERSISTENT_CONFIG=False).
+      - ENABLE_WEB_SEARCH=True
+      - WEB_SEARCH_ENGINE=searxng
+      - SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>
+      - WEB_SEARCH_RESULT_COUNT=${WEB_SEARCH_RESULT_COUNT:-5}
+      # First account to sign up becomes admin. Later sign-ups wait for approval.
+      - DEFAULT_USER_ROLE=pending
+    extra_hosts:
+      # Lets the container reach an Ollama running natively on the host (Linux needs this line).
+      - "host.docker.internal:host-gateway"
+
+  searxng:
+    image: docker.io/searxng/searxng:${SEARXNG_TAG:-latest}
+    container_name: searxng
+    restart: unless-stopped
+    volumes:
+      - ./searxng:/etc/searxng:rw
+    environment:
+      - SEARXNG_SECRET=${SEARXNG_SECRET:?Set SEARXNG_SECRET in .env}
+      - SEARXNG_BASE_URL=http://searxng:8080/
+    # Not published; Open WebUI reaches it on the internal network.
+    # Uncomment to open the SearXNG UI at http://localhost:8888
+    # ports:
+    #   - "127.0.0.1:8888:8080"
+
+  caddy:
+    # Optional HTTPS reverse proxy: docker compose --profile https up -d
+    image: caddy:2
+    container_name: caddy
+    restart: unless-stopped
+    profiles: ["https"]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  ollama:
+  open-webui:
+  caddy_data:
+  caddy_config:

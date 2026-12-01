@@ -1,0 +1,20 @@
+# Minimal SearXNG config for private use by Open WebUI.
+# Everything not listed here comes from SearXNG's built-in defaults.
+use_default_settings: true
+
+general:
+  instance_name: "private-search"
+
+server:
+  # Overridden by the SEARXNG_SECRET environment variable from .env
+  secret_key: "overridden-by-env"
+  # The bot limiter is meant for public instances; this one is only reachable inside Docker.
+  limiter: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  # Open WebUI needs the JSON output format. Without it, queries fail with 403 Forbidden.
+  formats:
+    - html
+    - json

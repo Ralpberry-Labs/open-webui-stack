@@ -1,0 +1,6 @@
+# Automatic HTTPS for the chat UI. Point DOMAIN's DNS A/AAAA record at this server first,
+# and open ports 80 and 443. Caddy obtains and renews certificates automatically.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy open-webui:8080
+}

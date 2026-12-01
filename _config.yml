@@ -1,0 +1,6 @@
+title: "Open WebUI Stack: Private Self-Hosted ChatGPT Alternative with Ollama and SearXNG (Docker Compose)"
+description: "Open WebUI stack: Docker Compose for a private self-hosted ChatGPT alternative with Open WebUI, Ollama local LLMs and SearXNG web search, plus Caddy HTTPS, GPU override, backup scripts and a setup guide."
+theme: jekyll-theme-cayman
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
